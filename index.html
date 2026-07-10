@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Carta Más Baja — Juego</title>
+  <style>
+    :root{ --brand:#213267; --ink:#0b1f3e; --panel:#ffffff; --accent:#3b82f6; --danger:#ef4444; --muted:#8aa1c7; --overlay:rgba(15,23,42,.55); --shadow:0 12px 40px rgba(16,33,58,.16) }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif; color:var(--ink); background:linear-gradient(180deg,#eaf1ff,#f9fbff 40%,#eef3ff)}
+
+    header{padding:14px 20px; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:space-between}
+    header h1{margin:0; font-size:18px}
+    .btn-top{border:none; background:#ffffff1a; color:#fff; padding:8px 12px; border-radius:10px; font-weight:700; cursor:pointer}
+
+    #turnBanner{text-align:center; font-size:28px; font-weight:800; margin:16px 0; color:var(--brand)}
+
+    .wrap{max-width:1350px; margin:18px auto; padding:0 16px}
+    .board{background:var(--panel); border-radius:18px; padding:18px; box-shadow:var(--shadow)}
+    .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:12px; justify-items:center}
+
+    .card{position:relative; width:96px; height:144px; border-radius:12px; overflow:hidden; background:#dfe7fb; cursor:pointer; box-shadow:0 3px 8px rgba(0,0,0,.14)}
+    .card img{width:100%; height:100%; object-fit:cover}
+    .card.revealed{cursor:default}
+    .card.disabled{pointer-events:none; opacity:.5}
+    .label{position:absolute; left:50%; top:6px; transform:translateX(-50%); background:rgba(0,0,0,.8); color:#fff; font-size:12px; font-weight:800; padding:2px 6px; border-radius:6px; white-space:nowrap; opacity:0; text-shadow:0 1px 2px rgba(0,0,0,.7)}
+    .card.revealed .label{opacity:1}
+
+    .modal{ position:fixed; inset:0; display:none; place-items:center; background:var(--overlay); z-index:50; padding:24px }
+    .modal.show{ display:grid }
+    .dialog{ width:min(460px,50vw); background:#fff; border-radius:22px; box-shadow:0 40px 100px rgba(0,0,0,.35); overflow:hidden }
+    .dialog-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 18px; color:#fff; background:linear-gradient(135deg,#1f3a8a,#3b82f6) }
+    .dialog-title{ font-size:20px; font-weight:900; margin:0 }
+    .icon-btn{border:none; background:transparent; color:#fff; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; cursor:pointer}
+    .icon-btn:hover{background:#ffffff24}
+    .dialog-body{ padding:18px }
+
+    .section{ background:#fff; border-radius:18px; padding:16px; box-shadow:var(--shadow); margin-bottom:16px }
+    .section h2{margin:0 0 10px; font-size:28px}
+
+    .row{display:flex; gap:12px; align-items:center}
+    input[type="text"]{flex:1; padding:14px 16px; border:1px solid #d8e2f3; border-radius:14px; font-size:16px; outline:none}
+    input[type="text"]:focus{border-color:#b9cdfa; box-shadow:0 0 0 4px #e6eeff}
+
+    .btn{ border:none; border-radius:14px; padding:12px 18px; font-weight:800; cursor:pointer }
+    .btn.primary{ background:var(--accent); color:#fff; box-shadow:0 8px 18px rgba(59,130,246,.28) }
+    .btn.secondary{ background:#eaf1ff; color:#1d2b5b }
+    .btn.danger{ background:var(--danger); color:#fff }
+    .btn:disabled{opacity:.5; cursor:not-allowed}
+
+    .players{display:flex; flex-wrap:wrap; gap:8px; margin:20px 0}
+    .tag{ background:#eef3ff; padding:8px 10px; border-radius:999px; font-weight:700; color:#243a6b; display:inline-flex; gap:8px; align-items:center }
+    .tag .x{ width:18px; height:18px; border-radius:999px; display:grid; place-items:center; background:#d9e4ff; cursor:pointer; font-size:12px }
+
+    .winner,.tie{ position:fixed; inset:0; display:none; place-items:center; background:var(--overlay); z-index:60; padding:20px }
+    .winner.show,.tie.show{ display:grid }
+    .winner-card,.tie-card{ width:min(520px,92vw); background:#fff; border-radius:18px; box-shadow:0 30px 80px rgba(0,0,0,.35); overflow:hidden }
+	.winner-head,
+	.tie-head {
+	  display: flex;
+	  align-items: center;
+	  justify-content: space-between;
+	  background: var(--brand);
+	  color: #fff;
+	  padding: 14px 18px;
+	  font-weight: 800;
+	  font-size: 18px;
+	}
+    .winner-body,.tie-body{ padding:18px; text-align:center }
+    .winner-name{ font-size:28px; font-weight:900; margin:8px 0 14px }
+    .winner-img{ width:180px; height:270px; margin:0 auto 10px; border-radius:12px; overflow:hidden; box-shadow:0 10px 24px rgba(0,0,0,.22) }
+    .winner-img img{ width:100%; height:100%; object-fit:cover }
+    .winner-actions,.tie-actions{ padding:0 18px 18px; display:flex; gap:10px; justify-content:center }
+
+    .tie-players{display:flex; gap:20px; justify-content:center; flex-wrap:wrap}
+    .tie-player{text-align:center}
+    .tie-player .card-img{width:120px; height:180px; margin:0 auto 8px; border-radius:10px; overflow:hidden; box-shadow:0 6px 14px rgba(0,0,0,.2)}
+    .tie-player img{width:100%; height:100%; object-fit:cover}
+    .tie-player .name{font-weight:800; margin-bottom:6px}
+
+@media (max-width:520px){
+
+  body{
+    overflow-x:hidden;
+  }
+
+  header{
+    padding:4px 6px;
+  }
+
+  header h1{
+    font-size:10px;
+  }
+
+  .btn-top{
+    padding:3px 	5px;
+    font-size:9px;
+    border-radius:7px;
+  }
+
+  #turnBanner{
+    font-size:13px;
+    margin:4px 0;
+  }
+
+  .wrap{
+    margin:2px auto;
+    padding:0 2px;
+  }
+
+  .board{
+    padding:4px;
+    border-radius:8px;
+  }
+
+  .grid{
+    grid-template-columns:repeat(7, 1fr);
+    gap:2px;
+  }
+
+  .card{
+    width:100%;
+    aspect-ratio:2 / 3;
+    height:auto;
+    border-radius:4px;
+  }
+
+  .label{
+    font-size:11px;
+    top:1px;
+    padding:1px 2px;
+  }
+
+  .dialog{
+    width:85vw;
+  }
+
+  .winner-img{
+    width:70px;
+    height:105px;
+  }
+
+  .tie-player .card-img{
+    width:55px;
+    height:82px;
+  }
+}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎴 Carta Más Baja — Juego</h1>
+    <button id="btnRestartTop" class="btn-top">🔄 Reiniciar</button>
+  </header>
+
+  <div id="turnBanner">Turno: —</div>
+
+  <div id="startModal" class="modal">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h3 class="dialog-title">Configuración del juego</h3>
+        <button id="btnCloseStart" class="icon-btn">✕</button>
+      </div>
+      <div class="dialog-body">
+          <h2>Jugadores</h2>
+          <div class="row">
+            <input id="nameInput" type="text" placeholder="Nombre del jugador" maxlength="18" />
+            <button id="addPlayerBtn" class="btn primary">Agregar</button>
+          </div>
+          <div id="players" class="players"></div>
+					  <div class="row" style="justify-content:center">
+			<button id="startBtn" class="btn primary" disabled>🚀 Comenzar</button>
+		  </div>
+
+      </div>
+    </div>
+  </div>
+
+<div id="winnerModal" class="winner">
+  <div class="winner-card">
+	<div class="winner-head">
+	  <span>🏆 ¡Ganador!</span>
+	  <button id="closeWinnerBtn" class="icon-btn">✕</button>
+	</div>
+    <div class="winner-body">
+      <div style="color:#475569">La carta más baja fue para</div>
+      <div id="winnerName" class="winner-name">—</div>
+      <div id="winnerCard" class="winner-img"></div>
+    </div>
+    <div class="winner-actions">
+      <button id="restartBtn" class="btn primary">🔄 Reiniciar juego</button>
+    </div>
+  </div>
+</div>
+
+<div id="tieModal" class="tie">
+  <div class="tie-card">
+	<div class="tie-head">
+	  <span>⚔️ Empate detectado</span>
+	  <button id="closeTieBtn" class="icon-btn">✕</button>
+	</div>
+    <div class="tie-body">
+      <div id="tiePlayers" class="tie-players"></div>
+    </div>
+    <div class="tie-actions">
+      <button id="startTieBtn" class="btn primary">Iniciar desempate</button>
+    </div>
+  </div>
+</div>
+
+
+  <div class="wrap">
+    <main class="board"><div id="grid" class="grid"></div></main>
+  </div>
+
+  <script>
+	const sounds = {
+	  flip: new Audio("sounds/flip.mp3"),
+	  win: new Audio("sounds/win.mp3"),
+	  tie: new Audio("sounds/tie.mp3"),
+	  click: new Audio("sounds/click.mp3")
+	};
+    const $=(s,e=document)=>e.querySelector(s); const shuffle=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    const suits=["Corazones","Picas","Diamantes","Treboles"];
+    const state={
+	  allPlayers:[],activePlayers:[],order:[],turnIndex:0,round:0,
+	  started:false,awaitingTie:false,awaitingResult:false,  // ← agregado
+	  picks:new Map(),deck:[]
+	};
+
+    function buildDeck(){const d=[];for(const s of suits){for(let r=1;r<=13;r++){const rr=String(r).padStart(2,'0');d.push({id:`${s}-${rr}`,rank:r,src:`img/${s}-${rr}.png`,revealed:false});}}return shuffle(d);}    
+
+    const startModal=$('#startModal'), btnRestartTop=$('#btnRestartTop'), btnCloseStart=$('#btnCloseStart');
+    const nameInput=$('#nameInput'), playersBox=$('#players'), addBtn=$('#addPlayerBtn');
+    const startBtn = $('#startBtn');
+    const winnerModal=$('#winnerModal'), winnerNameEl=$('#winnerName'), winnerCardEl=$('#winnerCard');
+    const closeWinnerBtn=$('#closeWinnerBtn'), restartBtn=$('#restartBtn');
+    const tieModal=$('#tieModal'), tiePlayersBox=$('#tiePlayers'), startTieBtn=$('#startTieBtn'), closeTieBtn=$('#closeTieBtn');
+    const grid=$('#grid'), turnBanner=$('#turnBanner');
+
+    function openStartDlg(){ startModal.classList.add('show'); }
+    function closeStartDlg(){ startModal.classList.remove('show'); }
+    openStartDlg();
+
+    function renderPlayers(){ playersBox.innerHTML=''; state.allPlayers.forEach((n,i)=>{ const t=document.createElement('div'); t.className='tag'; t.innerHTML=`${n} <span class='x' data-idx='${i}'>×</span>`; playersBox.appendChild(t); }); startBtn.disabled = state.allPlayers.length<2; }
+    function addPlayer(n){ const c=n.trim(); if(!c||state.started||state.allPlayers.includes(c)) return; state.allPlayers.push(c); renderPlayers(); nameInput.value=''; nameInput.focus(); }
+    playersBox.addEventListener('click',e=>{ if(e.target.classList.contains('x')){ if(state.started) return; state.allPlayers.splice(+e.target.dataset.idx,1); renderPlayers(); } });
+    addBtn.onclick=()=>addPlayer(nameInput.value); nameInput.onkeydown=e=>{ if(e.key==='Enter') addPlayer(nameInput.value) };
+
+    function renderBoard(){ grid.innerHTML=''; state.deck.forEach((c,i)=>{ const el=document.createElement('div'); el.className='card'; el.dataset.idx=i; el.innerHTML=`<div class='label'></div><img src='img/Cover.png'/>`; grid.appendChild(el); }); }
+    function setLabel(el,n){ el.querySelector('.label').textContent=n; }
+	function reveal(el){
+	  const card=state.deck[+el.dataset.idx];
+	  if(card.revealed) return null;
+	  el.querySelector('img').src=card.src;
+	  el.classList.add('revealed');
+	  card.revealed=true;
+
+	  sounds.flip.currentTime = 0;  // reinicia para que suene siempre
+	  sounds.flip.play();
+
+	  return card;
+	}
+
+	function startGame(){
+	  state.deck = buildDeck(); renderBoard();
+	  state.activePlayers = [...state.allPlayers];
+	  state.order = shuffle([...state.activePlayers]);
+	  state.turnIndex = 0; state.round = 1; state.started = true;
+	  state.picks.clear(); state.awaitingTie = false; state.awaitingResult = false;  // ← añade esto
+	  updateTurn(); closeStartDlg();
+	}
+    function updateTurn(){ turnBanner.textContent='Turno: '+(state.order[state.turnIndex]||'—'); }
+
+
+	  
+	function endRound(){
+	  state.awaitingResult = true;              // congelar clicks durante la espera
+
+	  let min = Infinity;
+	  for (const {rank} of state.picks.values()) {
+		if (rank < min) min = rank;
+	  }
+	  const winners = [...state.picks.entries()]
+		.filter(([_, p]) => p.rank === min)
+		.map(([name, card]) => ({ name, card }));
+
+	  // Espera 3 segundos para que se vea la mesa antes del modal
+	  setTimeout(() => {
+		if (winners.length === 1) {
+		  // GANADOR
+		  showWinner(winners[0]);
+		  state.awaitingResult = false;         // ya se puede interactuar con el modal
+		} else {
+		  // EMPATE
+		  state.activePlayers = winners.map(w => w.name);
+		  showTie(winners);                     // abre modal de empate
+		  state.awaitingTie = true;             // seguimos en modo desempate
+		  state.awaitingResult = false;         // clicks sobre mesa siguen bloqueados por awaitingTie
+		}
+	  }, 3000);
+	}
+
+
+    function handleClick(e){ const el=e.target.closest('.card'); if(!el || !state.started || state.awaitingTie || state.awaitingResult) return; const current=state.order[state.turnIndex]; if(!current) return; const card=reveal(el); if(!card) return; setLabel(el,current); state.picks.set(current,card); state.turnIndex++; updateTurn(); if(state.turnIndex>=state.order.length) endRound(); }
+
+	function nextRound(){
+	  state.round++;
+	  state.picks.clear();
+	  state.order = shuffle([...state.activePlayers]);
+	  state.turnIndex = 0;
+	  state.awaitingTie = false;
+	  state.awaitingResult = false;  // ← añade esto
+	  updateTurn();
+	  tieModal.classList.remove('show');
+	}
+
+	function showWinner(w){
+	  winnerNameEl.textContent=w.name;
+	  winnerCardEl.innerHTML=`<img src="${w.card.src}" alt="${w.card.id}">`;
+	  winnerModal.classList.add('show');
+
+	  sounds.win.currentTime = 0;
+	  sounds.win.play();
+	}
+    function hideWinner(){ winnerModal.classList.remove('show'); }
+
+	function showTie(winners){
+	  tiePlayersBox.innerHTML='';
+	  winners.forEach(w=>{
+		const div=document.createElement('div');
+		div.className='tie-player';
+		div.innerHTML=`<div class='name'>${w.name}</div><div class='card-img'><img src="${w.card.src}" alt="${w.card.id}"></div>`;
+		tiePlayersBox.appendChild(div);
+	  });
+	  tieModal.classList.add('show');
+
+	  sounds.tie.currentTime = 0;
+	  sounds.tie.play();
+	}
+    function hideTie(){ tieModal.classList.remove('show'); }
+
+    btnRestartTop.onclick=()=>location.reload(); btnCloseStart.onclick=closeStartDlg;
+    startBtn.onclick=startGame;
+    grid.addEventListener('click', handleClick);
+    closeWinnerBtn.onclick=hideWinner; restartBtn.onclick=()=>location.reload();
+    startTieBtn.onclick=()=>nextRound(); closeTieBtn.onclick=hideTie;
+	// ejemplo: al hacer clic en botones
+	[btnRestartTop, btnCloseStart, startBtn, closeWinnerBtn, restartBtn, startTieBtn, closeTieBtn]
+	  .forEach(btn=>{
+		btn.addEventListener("click", ()=> {
+		  sounds.click.currentTime = 0;
+		  sounds.click.play();
+		});
+	  });
+	  function addPlayer(n){
+  const c = n.trim();
+  if(!c || state.started || state.allPlayers.includes(c)) return;
+  state.allPlayers.push(c);
+  renderPlayers();
+  nameInput.value='';
+  nameInput.focus();
+
+  // 🔊 Sonido al agregar jugador
+  sounds.click.currentTime = 0;
+  sounds.click.play();
+}
+  </script>
+</body>
+</html>
