@@ -247,7 +247,7 @@
     playersBox.addEventListener('click',e=>{ if(e.target.classList.contains('x')){ if(state.started) return; state.allPlayers.splice(+e.target.dataset.idx,1); renderPlayers(); } });
     addBtn.onclick=()=>addPlayer(nameInput.value); nameInput.onkeydown=e=>{ if(e.key==='Enter') addPlayer(nameInput.value) };
 
-    function renderBoard(){ grid.innerHTML=''; state.deck.forEach((c,i)=>{ const el=document.createElement('div'); el.className='card'; el.dataset.idx=i; el.innerHTML=`<div class='label'></div><img src='img/Cover.png'/>`; grid.appendChild(el); }); }
+    function renderBoard(){ grid.innerHTML=''; state.deck.forEach((c,i)=>{ const el=document.createElement('div'); el.className='card'; el.dataset.idx=i; el.innerHTML=`<div class='label'></div><img src='img/cover.png'/>`; grid.appendChild(el); }); }
     function setLabel(el,n){ el.querySelector('.label').textContent=n; }
 	function reveal(el){
 	  const card=state.deck[+el.dataset.idx];
